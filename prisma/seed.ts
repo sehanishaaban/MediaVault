@@ -4,12 +4,20 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  // Check if already seeded
+  const existing = await prisma.user.findUnique({
+    where: { email: "demo@mediavault.app" },
+  });
+
+  if (existing) {
+    console.log("Seed data already exists, skipping.");
+    return;
+  }
+
   // Create demo user
   const password = await bcrypt.hash("demo123", 12);
-  const user = await prisma.user.upsert({
-    where: { email: "demo@mediavault.app" },
-    update: {},
-    create: {
+  const user = await prisma.user.create({
+    data: {
       email: "demo@mediavault.app",
       username: "demo",
       name: "Demo User",
