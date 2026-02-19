@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  username    String       @unique
+  name        String?
+  password    String
+  bio         String?
+  avatarUrl   String?
+  isPublic    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  media       Media[]
+  collections Collection[]
+}
+
+model Media {
+  id          String           @id @default(cuid())
+  title       String
+  type        String           // movie, music, game, book, tv_show
+  creator     String?          // director, artist, developer, author
+  releaseDate String?
+  genre       String?          // comma-separated
+  description String?
+  coverImage  String?
+  rating      Float?           // user rating 1-10
+  status      String           @default("wishlist") // owned, wishlist, currently_using, completed
+  notes       String?
+  platform    String?          // e.g. PS5, PC, Vinyl, Kindle
+  externalId  String?          // IMDB id, etc.
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collections CollectionItem[]
+  tags        Tag[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([type])
+  @@index([status])
+}
+
+model Collection {
+  id          String           @id @default(cuid())
+  name        String
+  description String?
+  isPublic    Boolean          @default(false)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       CollectionItem[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([userId])
+}
+
+model CollectionItem {
+  id           String     @id @default(cuid())
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  mediaId      String
+  media        Media      @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  addedAt      DateTime   @default(now())
+
+  @@unique([collectionId, mediaId])
+}
+
+model Tag {
+  id      String @id @default(cuid())
+  name    String
+  mediaId String
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([name, mediaId])
+  @@index([name])
+}
